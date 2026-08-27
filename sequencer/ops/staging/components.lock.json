@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "components": {
+    "executionClient": {
+      "repository": "git@github.com:TeQoin-Blockchain/teqoin-geth.git",
+      "branch": "feature/genesis-active-consensus-v5",
+      "revision": "5a8c96dcf3e1209e92ea1f49f30c7a94da31e6dc"
+    },
+    "settlementContracts": {
+      "repository": "git@github.com:TeQoin-Blockchain/teqoin-mainnet-contracts-Tranche-A.git",
+      "branch": "feature/system-config-v4-consensus-v5",
+      "revision": "31bc79057edc35a498adab1a415e2e1874f384ed"
+    },
+    "helios": {
+      "repository": "https://github.com/a16z/helios.git",
+      "revision": "204c998a927348e1c000a664f08d5b37b1b0d924",
+      "buildManifest": "../build-manifests/helios-0.11.1-linux-x86_64-20260825.json"
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "component": "helios",
+  "version": "0.11.1",
+  "builtAt": "2026-08-25T14:02:15Z",
+  "upstream": {
+    "repository": "https://github.com/a16z/helios.git",
+    "tag": "0.11.1",
+    "tagType": "lightweight",
+    "commit": "204c998a927348e1c000a664f08d5b37b1b0d924",
+    "remoteTagCommitVerified": true,
+    "sourceArchiveSha256": "1706f3e9ea84ed707d8be8f6cca48e40796606f426ecf85d125f5ec638caa31e",
+    "cargoLockSha256": "8ade6ff7a9c162ffed2b468852d49aaca5dc6c61f40a831636186ff4ccd9519c"
+  },
+  "buildHost": {
+    "operatingSystem": "Ubuntu 24.04.3 LTS",
+    "architecture": "x86_64-unknown-linux-gnu",
+    "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+    "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+    "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "linker": "GNU ld (GNU Binutils for Ubuntu) 2.42"
+  },
+  "build": {
+    "sourceDateEpoch": 1772227266,
+    "cargoTargetDir": "/tmp/helios-repro-a",
+    "command": "cargo build --release --frozen --offline -p helios-cli",
+    "cargoIncremental": false,
+    "rustflags": "-C strip=symbols -C link-arg=-Wl,--build-id=none --remap-path-prefix=<SOURCE_DIR>=/usr/src/helios"
+  },
+  "artifact": {
+    "installedPath": "/opt/teqoin/bin/helios-0.11.1",
+    "sha256": "309a5f9c16bdfb871ecd6bf2469e02aa1c64a22afdbb5f8889af1628c7a9593b",
+    "sizeBytes": 17121752,
+    "reportedVersion": "helios-cli 0.11.1",
+    "owner": "root:root",
+    "mode": "0755",
+    "serviceStarted": false
+  },
+  "reproducibility": {
+    "status": "byte-identical",
+    "cleanBuildCount": 2,
+    "hashes": [
+      "309a5f9c16bdfb871ecd6bf2469e02aa1c64a22afdbb5f8889af1628c7a9593b",
+      "309a5f9c16bdfb871ecd6bf2469e02aa1c64a22afdbb5f8889af1628c7a9593b"
+    ],
+    "constraint": "Vendored OpenSSL embeds CARGO_TARGET_DIR; reproducibility requires the canonical target path recorded above. Different absolute target paths intentionally produce different hashes."
+  },
+  "tests": [
+    {
+      "command": "cargo test --locked -p helios-consensus-core --lib",
+      "result": "pass",
+      "passed": 0,
+      "failed": 0,
+      "note": "The package currently defines no lib unit tests."
+    },
+    {
+      "command": "cargo test --locked -p helios-ethereum --lib",
+      "result": "pass",
+      "passed": 8,
+      "failed": 0
+    }
+  ],
+  "activation": {
+    "approvedForInstallation": true,
+    "approvedForServiceStart": false,
+    "blockingInput": "A signed, current Sepolia checkpoint manifest must be approved before first start."
+  }
+}

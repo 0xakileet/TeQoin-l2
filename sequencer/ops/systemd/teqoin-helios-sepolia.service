@@ -1,0 +1,45 @@
+[Unit]
+Description=TeQoin Sepolia Helios verified execution RPC
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/teqoin/helios-sepolia.env
+
+[Service]
+Type=simple
+User=teqoin-helios
+Group=teqoin-helios
+Environment=RUST_LOG=info
+EnvironmentFile=/etc/teqoin/helios-sepolia.env
+ExecStart=/opt/teqoin/bin/helios-0.11.1 ethereum --network sepolia --rpc-bind-ip 127.0.0.1 --rpc-port 18545 --checkpoint ${HELIOS_CHECKPOINT} --execution-rpc ${HELIOS_EXECUTION_RPC} --consensus-rpc ${HELIOS_CONSENSUS_RPC} --data-dir /var/lib/teqoin-helios/sepolia --strict-checkpoint-age
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=180s
+TimeoutStopSec=30s
+StateDirectory=teqoin-helios
+StateDirectoryMode=0750
+UMask=0027
+
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/teqoin-helios
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target
