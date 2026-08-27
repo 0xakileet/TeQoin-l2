@@ -35,6 +35,13 @@ export interface PayloadAttributes {
   prevRandao: string;
   suggestedFeeRecipient: string;
   withdrawals?: Withdrawal[];
+  parentBeaconBlockRoot?: string;
+  /** TeQoin Engine extension: authenticated type-0x7e L1-origin prefix. */
+  transactions?: string[];
+  /** TeQoin Engine extension retained for isolated maintenance payloads only. */
+  noTxPool?: boolean;
+  /** TeQoin consensus extension authenticated from the selected L1 origin. */
+  teqoinConfig?: TeQoinEngineConfigEnvelope;
 }
 export interface Withdrawal {
   index: string;
@@ -44,6 +51,69 @@ export interface Withdrawal {
 }
 export interface ExecutionPayloadV2 extends ExecutionPayload {
   withdrawals: Withdrawal[];
+}
+
+export interface ExecutionPayloadV3 extends ExecutionPayloadV2 {
+  blobGasUsed: string;
+  excessBlobGas: string;
+}
+
+export interface TeQoinEngineConfigEnvelope {
+  schemaVersion: string;
+  batchNumber: string;
+  batchStartL2Block: string;
+  blocksPerBatch: string;
+  configVersion: string;
+  configHash: string;
+  l2BlockGasLimit: string;
+  l2BlockTimeSeconds: string;
+  maxSequencerDriftSeconds: string;
+  maxL1OriginLagBlocks: string;
+  originMaxTransactionsPerBlock: string;
+  originMaxGasPerBlock: string;
+  maxForcedCallGas: string;
+  batchCodecVersion: string;
+  batchCompressionVersion: string;
+  l1OriginNumber: string;
+  l1OriginHash: string;
+  l1OriginTimestamp: string;
+  l1OriginPrevRandao: string;
+  l1OriginParentBeaconBlockRoot: string;
+}
+
+export interface TeQoinPayloadPreviewReceipt {
+  transactionHash: string;
+  transactionIndex: string;
+  blockHash: string;
+  blockNumber: string;
+  status: string;
+  gasUsed: string;
+  logs: Array<{
+    address: string;
+    topics: string[];
+    data: string;
+    blockNumber: string;
+    transactionHash: string;
+    transactionIndex: string;
+    blockHash: string;
+    logIndex: string;
+    removed: boolean;
+  }>;
+}
+
+export interface TeQoinPayloadPreview {
+  executionPayload: ExecutionPayloadV3;
+  blockValue: string;
+  transactionsRoot: string;
+  parentBeaconBlockRoot: string;
+  receipts: TeQoinPayloadPreviewReceipt[];
+  messagePasserStorageRoot: string;
+  forcedExecutionResults: Array<{
+    transactionHash: string;
+    success: boolean;
+    gasUsed: string;
+    returnDataHash: string;
+  }>;
 }
 
 export class EngineAPIClient {
@@ -161,6 +231,86 @@ export class EngineAPIClient {
     });
 
     return this.request('engine_newPayloadV2', [payload]);
+  }
+
+  async forkchoiceUpdatedV3(
+    forkchoiceState: ForkchoiceState,
+    payloadAttributes?: PayloadAttributes,
+  ): Promise<{
+    payloadStatus: {
+      status: 'VALID' | 'INVALID' | 'SYNCING';
+      latestValidHash: string | null;
+      validationError: string | null;
+    };
+    payloadId: string | null;
+  }> {
+    logger.debug('engine_forkchoiceUpdatedV3', {
+      head: forkchoiceState.headBlockHash.slice(0, 10) + '...',
+    });
+    return this.request(
+      'engine_forkchoiceUpdatedV3',
+      payloadAttributes ? [forkchoiceState, payloadAttributes] : [forkchoiceState],
+    );
+  }
+
+  async getPayloadV3(payloadId: string): Promise<{
+    executionPayload: ExecutionPayloadV3;
+    blockValue: string;
+    blobsBundle?: unknown;
+    shouldOverrideBuilder?: boolean;
+  }> {
+    logger.debug('engine_getPayloadV3', { payloadId });
+    return this.request('engine_getPayloadV3', [payloadId]);
+  }
+
+  async getPayloadTeQoinPreviewV1(
+    payloadId: string,
+    messagePasserAddress: string,
+  ): Promise<TeQoinPayloadPreview> {
+    logger.debug('engine_getPayloadTeQoinPreviewV1', {
+      payloadId,
+      messagePasserAddress,
+    });
+    return this.request('engine_getPayloadTeQoinPreviewV1', [
+      payloadId,
+      messagePasserAddress,
+    ]);
+  }
+
+  async newPayloadV3(
+    payload: ExecutionPayloadV3,
+    versionedHashes: string[],
+    parentBeaconBlockRoot: string,
+    teqoinConfig: TeQoinEngineConfigEnvelope,
+  ): Promise<{
+    status: 'VALID' | 'INVALID' | 'SYNCING' | 'ACCEPTED';
+    latestValidHash: string | null;
+    validationError: string | null;
+  }> {
+    logger.debug('engine_newPayloadV3', {
+      blockNumber: payload.blockNumber,
+      withdrawals: payload.withdrawals.length,
+      versionedHashes: versionedHashes.length,
+      batchNumber: teqoinConfig.batchNumber,
+    });
+    return this.request('engine_newPayloadV3', [
+      payload,
+      versionedHashes,
+      parentBeaconBlockRoot,
+      teqoinConfig,
+    ]);
+  }
+
+  async authenticateTeQoinPayloadV1(
+    blockHash: string,
+    teqoinConfig: TeQoinEngineConfigEnvelope,
+  ): Promise<boolean> {
+    logger.debug('engine_authenticateTeQoinPayloadV1', {
+      blockHash: blockHash.slice(0, 10) + '...',
+      batchNumber: teqoinConfig.batchNumber,
+      configVersion: teqoinConfig.configVersion,
+    });
+    return this.request('engine_authenticateTeQoinPayloadV1', [blockHash, teqoinConfig]);
   }
   async newPayloadV1(payload: ExecutionPayload): Promise<{
     status: 'VALID' | 'INVALID' | 'SYNCING' | 'ACCEPTED';

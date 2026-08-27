@@ -22,6 +22,7 @@ export interface Config {
       teqToken: string;
       bridge: string;
       staking: string;
+      l1GasPriceOracle?: string;
     };
   };
 
@@ -29,6 +30,7 @@ export interface Config {
   sequencer: {
     address: string;
     privateKey: string;
+    withdrawalQuarantineSenders: string[];
   };
 
   // Batch
@@ -60,6 +62,47 @@ export interface Config {
     delay: number;
   };
   maxConcurrentDeposits: number;
+  depositBacklogSlots: number;
+
+  // Deterministic post-fork L1-origin transaction derivation. `legacy-eoa`
+  // preserves the existing testnet path until the coordinated hard fork.
+  l1Origin: {
+    mode: 'legacy-eoa' | 'shadow' | 'engine';
+    activationL2Block: bigint;
+    scanStartL1Block: bigint;
+    anchorL1BlockHash: string;
+    settlementAddress: string;
+    l2BridgeAddress: string;
+    forcedQueueStart: bigint;
+    maxScanBlocks: number;
+    maxBlockGasLimit: bigint;
+    maxTransactionsPerBlock: number;
+    pollIntervalMs: number;
+    nativeCorePath: string;
+    traceRpcUrl: string;
+    finalityMode?: 'rpc-label' | 'helios';
+    heliosRpcUrl?: string;
+    finalityMaxAgeSeconds?: number;
+  };
+
+  // Fresh post-fork settlement epoch. `legacy` is the fail-safe default and
+  // leaves the currently deployed testnet submission path untouched.
+  settlement: {
+    mode: 'legacy' | 'candidate-v5-shadow' | 'candidate-v5-blob';
+    epochId: string;
+    activationL2Block: bigint;
+    systemConfigAddress?: string;
+    l2MessagePasserAddress?: string;
+    nativeCorePath: string;
+    checkpointManifestPath?: string;
+    checkpointManifestHash?: string;
+    confirmations: number;
+    pollIntervalMs: number;
+    receiptTimeoutMs: number;
+    pendingTimeoutMs: number;
+    gasSafetyBps: number;
+    maxAttempts: number;
+  };
 }
 
 // ───────────────────────────────────────────────────────
@@ -104,11 +147,14 @@ export interface Withdrawal {
   l2TxHash: string;
   queued: boolean;
   finalized: boolean;
+  quarantined?: boolean;
+  quarantineReason?: string | null;
   l1TxHash?: string;
   finalizationTxHash?: string;
   createdAt?: Date;
   queuedAt?: Date;
   finalizedAt?: Date;
+  quarantinedAt?: Date;
 }
 
 export interface WithdrawalEvent {
@@ -132,7 +178,12 @@ export interface Batch {
   l2StartBlock: bigint;
   l2EndBlock: bigint;
   stateRoot: string;
+  preStateRoot?: string;
+  postStateRoot?: string;
   transactionsRoot: string;
+  withdrawalsRoot?: string;
+  wireHash?: string;
+  wireSize?: number;
   l1TxHash?: string;
   submitted: boolean;
   createdAt?: Date;
@@ -147,6 +198,77 @@ export interface BatchData {
   compressedData: string;
 }
 
+
+
+export interface BatchFeeShadowAccounting {
+  batchNumber: bigint;
+  l1TxHash?: string | null;
+  l1GasUsed?: bigint | null;
+  l1EffectiveGasPrice?: bigint | null;
+  l1ExecutionFeeWei?: bigint | null;
+  l1BlobGasUsed?: bigint | null;
+  l1BlobGasPrice?: bigint | null;
+  l1BlobFeeWei?: bigint | null;
+  l1TotalFeeWei?: bigint | null;
+  txCount?: number | null;
+  withdrawalCount?: number | null;
+  wireSize?: number | null;
+  compressedSize?: number | null;
+  l2FeeChargedWei?: bigint | null;
+  feeDeltaWei?: bigint | null;
+  daMode?: 'none' | 'calldata' | 'blob';
+}
+
+export type BlobTxLifecycleState =
+  | 'CREATED'
+  | 'SIGNED'
+  | 'SENT'
+  | 'MINED'
+  | 'CONFIRMED'
+  | 'VERIFIED'
+  | 'FAILED_RETRYABLE'
+  | 'FAILED_FATAL';
+
+export interface BlobTxState {
+  batchNumber: bigint;
+  state: BlobTxLifecycleState;
+  signerAddress?: string | null;
+  nonce?: bigint | null;
+  txHash?: string | null;
+  replacementTxHash?: string | null;
+  blobVersionedHashes?: string[] | null;
+  daCommitment?: string | null;
+  daDataHash?: string | null;
+  daByteSize?: number | null;
+  attempts?: number;
+  failureReason?: string | null;
+  l1BlockNumber?: bigint | null;
+  confirmations?: number | null;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface BatchArtifact {
+  batchNumber: bigint;
+  wireHash: string;
+  wireSize: number;
+  codecVersion: number;
+  codecSource: string;
+  rawData: Buffer;
+  compressionAlgorithm?: string | null;
+  compressedData?: Buffer | null;
+  compressedSize?: number | null;
+  compressionRatio?: number | null;
+  l1DataAvailability?: {
+    mode: 'none' | 'calldata' | 'blob';
+    daCommitment?: string | null;
+    daDataHash?: string | null;
+    daByteSize?: number | null;
+    blobVersionedHashes?: string[] | null;
+  } | null;
+  createdAt?: Date;
+}
+
 // ───────────────────────────────────────────────────────
 // SERVICE STATUS TYPES
 // ───────────────────────────────────────────────────────
@@ -157,6 +279,8 @@ export interface ServiceStatus {
   l2WithdrawalListener: ServiceState;
   batchSubmitter: ServiceState;
   withdrawalFinalizer: ServiceState;
+  l1GasPriceOracleUpdater?: ServiceState;
+  l1Origin?: ServiceState;
 }
 
 export enum ServiceState {

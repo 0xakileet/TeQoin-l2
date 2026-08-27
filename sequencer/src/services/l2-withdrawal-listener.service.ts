@@ -121,6 +121,9 @@ export class L2WithdrawalListenerService {
         blockNumber,
         txHash,
       });
+
+      const isQuarantinedSender = this.config.sequencer.withdrawalQuarantineSenders
+        .some((address) => address.toLowerCase() === from.toLowerCase());
       
       // Save to database
       await saveWithdrawal({
@@ -133,9 +136,15 @@ export class L2WithdrawalListenerService {
         l2TxHash: txHash,
         queued: false,
         finalized: false,
+        quarantined: isQuarantinedSender,
+        quarantineReason: isQuarantinedSender
+          ? 'sender_in_withdrawal_quarantine_list'
+          : null,
       });
       
-      logWithdrawal(withdrawalId, 'Saved to database');
+      logWithdrawal(withdrawalId, isQuarantinedSender
+        ? 'Saved to database as quarantined'
+        : 'Saved to database');
       
     } catch (error: any) {
       logger.error('Failed to handle withdrawal event', {
