@@ -1,0 +1,14 @@
+[package]
+name = "teqoin-batch-codec"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+teqoin-types = { path = "../types" }
+teqoin-merkle = { path = "../merkle" }
+teqoin-commitments = { path = "../commitments" }
+alloy-primitives = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+hex = { workspace = true }

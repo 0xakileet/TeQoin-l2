@@ -1,0 +1,29 @@
+[package]
+name = "teqoin-ffi"
+version.workspace = true
+edition.workspace = true
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+teqoin-types = { path = "../types" }
+teqoin-merkle = { path = "../merkle" }
+teqoin-compression = { path = "../compression" }
+teqoin-crypto = { path = "../crypto" }
+teqoin-batch-codec = { path = "../batch-codec" }
+teqoin-commitments = { path = "../commitments" }
+teqoin-derivation = { path = "../derivation" }
+teqoin-l1-proof = { path = "../l1-proof" }
+alloy-primitives = { workspace = true }
+napi = { workspace = true }
+napi-derive = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
+[build-dependencies]
+napi-build = "2.1"
+
+# Rust test binaries are not loaded by Node, so resolve N-API symbols from the
+# host dynamically during tests instead of requiring them at link time. The
+# production cdylib continues to use the normal Node-hosted N-API path.
+[dev-dependencies]
+napi = { workspace = true, features = ["dyn-symbols"] }

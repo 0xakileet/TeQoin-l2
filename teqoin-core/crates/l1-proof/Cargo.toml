@@ -1,0 +1,14 @@
+[package]
+name = "teqoin-l1-proof"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+alloy-primitives = { workspace = true }
+alloy-rlp = { workspace = true }
+teqoin-merkle = { path = "../merkle" }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+alloy-trie = "=0.9.5"

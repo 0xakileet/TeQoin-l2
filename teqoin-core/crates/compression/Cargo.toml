@@ -1,0 +1,9 @@
+[package]
+name = "teqoin-compression"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+teqoin-types = { path = "../types" }
+brotli = { workspace = true }
+zstd = { workspace = true }
+thiserror = { workspace = true }

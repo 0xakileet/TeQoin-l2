@@ -1,0 +1,23 @@
+{
+  "name": "@teqoin/native",
+  "version": "0.1.0",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "napi": {
+    "name": "teqoin-native",
+    "triples": { "defaults": true }
+  },
+  "scripts": {
+    "build": "napi build --platform --release --cargo-cwd crates/ffi",
+    "build:debug": "napi build --platform --cargo-cwd crates/ffi",
+    "test:ffi-v3": "node tests/ffi-v3.test.js",
+    "test": "cargo test --workspace",
+    "bench": "cargo bench --workspace",
+    "lint": "cargo clippy --workspace --all-targets -- -D warnings",
+    "fmt": "cargo fmt --all",
+    "fmt:check": "cargo fmt --all -- --check"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "^2.18.0"
+  }
+}

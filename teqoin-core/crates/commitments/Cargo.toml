@@ -1,0 +1,12 @@
+[package]
+name = "teqoin-commitments"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+teqoin-merkle = { path = "../merkle" }
+alloy-primitives = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+hex = { workspace = true }

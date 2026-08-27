@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/merkle",
+    "crates/compression",
+    "crates/crypto",
+    "crates/types",
+    "crates/ffi",
+    "crates/batch-codec",
+    "crates/l1-tx-manager",
+    "crates/fault-proof",
+    "crates/commitments",
+    "crates/l1-proof",
+    "crates/derivation",
+]
+
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["TeQoin Team"]
+
+[workspace.dependencies]
+
+alloy-primitives = { version = "0.8", features = ["serde"] }
+tiny-keccak = { version = "2.0", features = ["keccak"] }
+k256 = { version = "0.13", features = ["ecdsa"] }
+brotli = "7.0"
+zstd = "0.13"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+hex = "0.4"
+napi = { version = "2.16", features = ["napi9", "serde-json"] }
+napi-derive = "2.16"
+criterion = "0.5"
+thiserror = "1.0"
+anyhow = "1.0"
+alloy-rlp = "0.3"
+sha2 = "0.10"
+c-kzg = { version = "=2.1.8", default-features = true }

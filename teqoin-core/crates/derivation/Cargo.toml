@@ -1,0 +1,19 @@
+[package]
+name = "teqoin-derivation"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+alloy-primitives = { workspace = true }
+c-kzg = { workspace = true }
+sha2 = { workspace = true }
+teqoin-batch-codec = { path = "../batch-codec" }
+teqoin-commitments = { path = "../commitments" }
+teqoin-compression = { path = "../compression" }
+teqoin-l1-proof = { path = "../l1-proof" }
+teqoin-merkle = { path = "../merkle" }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+alloy-rlp = { workspace = true }

@@ -1,0 +1,10 @@
+[package]
+name = "teqoin-merkle"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+teqoin-types = { path = "../types" }
+alloy-primitives = { workspace = true }
+tiny-keccak = { workspace = true }
+hex = { workspace = true }
+thiserror = { workspace = true }

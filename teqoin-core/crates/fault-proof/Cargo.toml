@@ -1,0 +1,11 @@
+[package]
+name = "teqoin-fault-proof"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+tiny-keccak.workspace = true
+
+[dev-dependencies]
+hex.workspace = true

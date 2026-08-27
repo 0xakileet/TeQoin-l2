@@ -1,0 +1,11 @@
+[package]
+name = "teqoin-crypto"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+teqoin-types = { path = "../types" }
+alloy-primitives = { workspace = true }
+tiny-keccak = { workspace = true }
+k256 = { workspace = true }
+thiserror = { workspace = true }
+hex = { workspace = true }

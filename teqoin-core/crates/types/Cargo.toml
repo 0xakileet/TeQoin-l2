@@ -1,0 +1,9 @@
+[package]
+name = "teqoin-types"
+version.workspace = true
+edition.workspace = true
+[dependencies]
+alloy-primitives = { workspace = true }
+serde = { workspace = true }
+hex = { workspace = true }
+thiserror = { workspace = true }
