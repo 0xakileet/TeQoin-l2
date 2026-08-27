@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+import {LibAppStorage} from "../libraries/LibAppStorage.sol";
+
 /**
  * @title DiamondInit
  * @notice Initialization contract for Diamond
@@ -27,15 +29,18 @@ contract DiamondInit {
             uint256 stakeAmount
         ) = abi.decode(_args, (address, uint256, uint256, uint256));
         
-        // Initialize storage (using AppStorage pattern if needed)
-        // For now, we'll initialize via individual facet setters after deployment
-        
-        // This is a placeholder - actual initialization will be done
-        // when we add facets in the next steps
-        
         require(teqToken != address(0), "DiamondInit: Invalid TEQ token");
         require(challengePeriod > 0, "DiamondInit: Invalid challenge period");
         require(blocksPerRotation > 0, "DiamondInit: Invalid blocks per rotation");
         require(stakeAmount > 0, "DiamondInit: Invalid stake amount");
+
+        LibAppStorage.AppStorage storage s = LibAppStorage.appStorage();
+        require(!s.diamondInitialized, "DiamondInit: Already initialized");
+        s.diamondInitialized = true;
+        s.teqToken = teqToken;
+        s.challengePeriod = challengePeriod;
+        s.blocksPerRotation = blocksPerRotation;
+        s.stakeAmount = stakeAmount;
+        if (s.reentrancyStatus == 0) s.reentrancyStatus = 1;
     }
 }

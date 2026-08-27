@@ -8,6 +8,7 @@ import {LibDiamond} from "../libraries/LibDiamond.sol";
  * @notice Facet for managing ownership of the Diamond
  */
 contract OwnershipFacet {
+    event OwnershipTransferStarted(address indexed currentOwner, address indexed pendingOwner);
     
     /**
      * @notice Transfer ownership of Diamond
@@ -15,7 +16,15 @@ contract OwnershipFacet {
      */
     function transferOwnership(address _newOwner) external {
         LibDiamond.enforceIsContractOwner();
-        LibDiamond.setContractOwner(_newOwner);
+        require(_newOwner != address(0), "OwnershipFacet: zero owner");
+        LibDiamond.setPendingContractOwner(_newOwner);
+        emit OwnershipTransferStarted(LibDiamond.contractOwner(), _newOwner);
+    }
+
+    function acceptOwnership() external {
+        require(msg.sender == LibDiamond.pendingContractOwner(), "OwnershipFacet: not pending owner");
+        LibDiamond.setPendingContractOwner(address(0));
+        LibDiamond.setContractOwner(msg.sender);
     }
     
     /**
@@ -24,5 +33,9 @@ contract OwnershipFacet {
      */
     function owner() external view returns (address owner_) {
         owner_ = LibDiamond.contractOwner();
+    }
+
+    function pendingOwner() external view returns (address) {
+        return LibDiamond.pendingContractOwner();
     }
 }

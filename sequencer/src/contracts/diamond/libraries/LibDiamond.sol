@@ -31,6 +31,8 @@ library LibDiamond {
         address[] facetAddresses;
         // owner of the contract
         address contractOwner;
+        // proposed owner for two-step ownership transfer
+        address pendingContractOwner;
     }
     
     function diamondStorage() internal pure returns (DiamondStorage storage ds) {
@@ -51,6 +53,14 @@ library LibDiamond {
     
     function contractOwner() internal view returns (address contractOwner_) {
         contractOwner_ = diamondStorage().contractOwner;
+    }
+
+    function setPendingContractOwner(address _pendingOwner) internal {
+        diamondStorage().pendingContractOwner = _pendingOwner;
+    }
+
+    function pendingContractOwner() internal view returns (address) {
+        return diamondStorage().pendingContractOwner;
     }
     
     function enforceIsContractOwner() internal view {

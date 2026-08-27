@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-07-11",
+  "authoritativeRoot": "/data/TeQoin/sequencer/src/contracts",
+  "networks": {
+    "sepolia": {
+      "chainId": 11155111,
+      "diamond": "0x2BD57c3Ca216F0D38B18BCFD14595F12DfB13C35",
+      "activeFacets": {
+        "BridgeFacet": {
+          "source": "diamond/facets/BridgeFacet.sol",
+          "implementation": "0xeAb929AbcCEF3183eE70f2D829eDCbc515282ef1",
+          "selectorCount": 21,
+          "status": "UPGRADE_CANDIDATE_UNDEPLOYED"
+        },
+        "SequencerFacet": {
+          "source": "diamond/facets/SequencerFacet.sol",
+          "implementation": "0xeC45f2020dC20E545015E915b88f5266e61d99a9",
+          "selectorCount": 25,
+          "status": "UPGRADE_CANDIDATE_UNDEPLOYED"
+        },
+        "DiamondCutFacet": {
+          "source": "diamond/facets/DiamondCutFacet.sol",
+          "implementation": "0xFCC2A963972AE464CDcEaee864293Fbdc817b137",
+          "selectorCount": 1,
+          "status": "DEPLOYED_ACTIVE"
+        },
+        "DiamondLoupeFacet": {
+          "source": "diamond/facets/DiamondLoupeFacet.sol",
+          "implementation": "0x919aa27d5278BC98bf40BA5A79be468B91f061dA",
+          "selectorCount": 5,
+          "status": "DEPLOYED_ACTIVE"
+        },
+        "OwnershipFacet": {
+          "source": "diamond/facets/OwnershipFacet.sol",
+          "implementation": "0xCab9AFC42DeC5abbFe60dfB45f669a9B855cd0B8",
+          "selectorCount": 2,
+          "status": "DEPLOYED_ACTIVE"
+        }
+      }
+    },
+    "teqoinL2": {
+      "activeBridge": {
+        "address": "0xBC6ad4965241EA4260eb571C936576a4F537D67B",
+        "exactSourceKnown": false,
+        "compatibleSource": "l2/L2BridgeV2.sol",
+        "latestCandidate": "l2/L2BridgeV3.sol",
+        "status": "DEPLOYED_ACTIVE_SOURCE_UNPROVEN"
+      },
+      "gasPriceOracle": {
+        "source": "l2/L1GasPriceOracle.sol",
+        "address": "0x5047C8FAb5dd75303EA467B96B6ca74bED9EE969",
+        "status": "DEPLOYED_ACTIVE"
+      },
+      "faucet": {
+        "source": "l2/TeqoinFaucet.sol",
+        "address": "0xC19813C768eF259C3d2B0180062813EAd54c9AC2",
+        "status": "DEPLOYED_ACTIVE_AUXILIARY"
+      }
+    }
+  },
+  "developmentOnly": {
+    "fraudproof/BondManager.sol": "FOUNDATION_ONLY",
+    "fraudproof/ChallengePeriod.sol": "FOUNDATION_ONLY",
+    "fraudproof/DisputeGame.sol": "UNSAFE_PROTOTYPE",
+    "fraudproof/FaultProofVM.sol": "UNSAFE_PROTOTYPE",
+    "fraudproof/SequencerFacetV3.sol": "LEGACY_PROTOTYPE",
+    "l2/L2BridgeV3.sol": "CANONICAL_CANDIDATE"
+  },
+  "legacy": [
+    "l2/L2BridgeV2.sol",
+    "l2/l2bridge.sol",
+    "l2/l2token.sol"
+  ],
+  "supportingPaths": {
+    "abi": "abi",
+    "verificationInputs": "verification",
+    "deploymentRecords": "deployments",
+    "specifications": "specifications",
+    "historicalArchives": "/data/TeQoin/backups/contract-layout-cleanup-*"
+  }
+}
