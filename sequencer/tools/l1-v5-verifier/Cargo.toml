@@ -1,0 +1,15 @@
+[package]
+name = "teqoin-l1-v5-verifier"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+alloy-primitives = "0.8"
+hex = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+teqoin-batch-codec = { path = "../../../teqoin-core/crates/batch-codec" }
+teqoin-derivation = { path = "../../../teqoin-core/crates/derivation" }
+teqoin-l1-proof = { path = "../../../teqoin-core/crates/l1-proof" }
+teqoin-merkle = { path = "../../../teqoin-core/crates/merkle" }
