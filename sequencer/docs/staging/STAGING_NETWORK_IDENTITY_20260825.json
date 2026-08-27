@@ -1,0 +1,21 @@
+{
+  "schema": "teqoin.stagingNetworkIdentity.v1",
+  "name": "teqoin-private-testnet2",
+  "l1ChainId": "11155111",
+  "l2ChainId": "420378",
+  "networkId": "420378",
+  "activationL2Block": "0",
+  "firstRuleL2Block": "1",
+  "l2BlockGasLimit": "30000000",
+  "l2BlockTimeSeconds": "5",
+  "headerVersion": 5,
+  "batchCodecVersion": 3,
+  "batchCompressionVersion": 1,
+  "requiredDaMode": 2,
+  "registryCollisionCheck": {
+    "registry": "https://chainid.network/chains.json",
+    "checkedAt": "2026-08-25T00:00:00Z",
+    "registeredMatches": 0
+  },
+  "status": "frozen-for-private-staging"
+}

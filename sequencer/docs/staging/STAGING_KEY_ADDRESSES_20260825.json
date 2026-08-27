@@ -1,0 +1,22 @@
+{
+  "schema": "teqoin.stagingKeyAddresses.v1",
+  "createdAt": "2026-08-25T19:38:20Z",
+  "keys": {
+    "testnet1-admin-replacement": "0xb901A7965FbFEa2570a3CA97e2ef7605Eb7475b9",
+    "staging-deployer": "0x02daaBbe33886C02e070Ce545B39890c5477e2c6",
+    "staging-owner-safe-signer-1": "0x94Ea92eB9667D09b42177334cBdF68bc5eAc88B1",
+    "staging-owner-safe-signer-2": "0x927Dc135b7B8Fd06fBf8d41EFb9E6355bD80A968",
+    "staging-owner-safe-signer-3": "0x963A0Eb3358A448076cDcdcCD36F4f5A3bccF693",
+    "staging-guardian-safe-signer-1": "0xB06ddB8Ceb5402887D8754A452B5A86419C22446",
+    "staging-guardian-safe-signer-2": "0x0a346a08A730f3E0B6c708D5175cB52BB8056894",
+    "staging-guardian-safe-signer-3": "0x0431c519dCc34bc7d4291D225F411429f00b288D",
+    "staging-sequencer": "0xb33614a9f1fdD6097989B46ee5472d6A455Fc92b",
+    "staging-blob-submitter": "0xfEC343366b15e0b2bA3CceEEFecd17309F00E6E0",
+    "staging-withdrawal-queue-relayer": "0xc2EBb2819f59Af96a62Ba529352BB7248D40328c",
+    "staging-withdrawal-finalizer": "0x4A7aB1C1Ae3FbE87f43C8Df582561E1d7930c076",
+    "staging-fee-oracle-updater": "0xce50086F431ca68249D765Fb508b09714A732AC2",
+    "staging-watcher": "0xb2611Ad1Fd1228464C7F6fC0C2CFb05a870672C1",
+    "staging-checkpoint-signer": "0x7B2b9Daa55c53eD1EF58cD95F35654b4d14AaD67",
+    "staging-release-manifest-signer": "0x7D6D21c52C9837C0d8E8Fe9641709D823798229f"
+  }
+}

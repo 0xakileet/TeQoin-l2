@@ -1,0 +1,55 @@
+{
+  "schema": "teqoin.stagingDeterministicAddressPlan.v1",
+  "status": "predeployment-not-a-release-manifest",
+  "network": {
+    "l1ChainId": "11155111",
+    "l2ChainId": "420378",
+    "networkId": "420378"
+  },
+  "deployer": "0x02daaBbe33886C02e070Ce545B39890c5477e2c6",
+  "sepoliaPreflight": {
+    "checkedAt": "2026-08-26T06:50:44Z",
+    "latestNonce": "0",
+    "pendingNonce": "0",
+    "balanceWei": "0"
+  },
+  "l1CreateSequence": [
+    { "nonce": 0, "name": "DiamondCutFacet", "address": "0x9b1c791EeaCE92A7905f083856844Fb5A9d8DAdD" },
+    { "nonce": 1, "name": "DiamondLoupeFacet", "address": "0x4b25570B956360ED3B8295DbaDbb8aba9de62695" },
+    { "nonce": 2, "name": "OwnershipFacet", "address": "0xbcd1cCe640dC568CFdEC3c01C5E6e33A36000548" },
+    { "nonce": 3, "name": "PauseFacet", "address": "0x13508B361eEbaC4e5Fd66d332945FFb200b02B1d" },
+    { "nonce": 4, "name": "ForcedInclusionFacet", "address": "0x955715d4D5860DB1B30c26578AD8D532c35f7A98" },
+    { "nonce": 5, "name": "SequencerFacet", "address": "0x2DA659b8329Ef45AA3aB0A69a4B62c7f2415C615" },
+    { "nonce": 6, "name": "BridgeFacet", "address": "0xc7D76904F4A1D329EBD73dF51386869A3e6C1c36" },
+    { "nonce": 7, "name": "DiamondInit", "address": "0x5d12a88168BC7743327e99F40d3eFC159cEe7298" },
+    { "nonce": 8, "name": "SystemConfig", "address": "0x455cE5004381C81013F2388e3eB4D94444D13e23" },
+    { "nonce": 9, "name": "TeQoinTimelock", "address": "0x176927c8b077367b74E0aaFc29781001514617c9" },
+    { "nonce": 10, "name": "UpgradeRegistry", "address": "0x55B8E2aC44ef4a140da9f8d05C27aF35274C58C0" },
+    { "nonce": 11, "name": "L1FeeVault", "address": "0x42730e0Eb9332095F364Da775415c48503D4d942" },
+    { "nonce": 12, "name": "L1Escrow", "address": "0x64b90b5E4ec3CD53319b9298ee7B62D58446630c" },
+    { "nonce": 13, "name": "L1ERC20Escrow", "address": "0xEC081729B371214a2B4116013eD21f1c3982Cb88" },
+    { "nonce": 14, "name": "TokenPairRegistry", "address": "0xCAd6df91f63719D5a80ddF5c562780069E7EBEFd" },
+    { "nonce": 15, "name": "Diamond", "address": "0x03c4763951A8D66EAdeb156fE01aB1AB27A13325" }
+  ],
+  "l2BootstrapCreateSequence": [
+    { "nonce": 0, "name": "L2TokenFactory", "address": "0x9b1c791EeaCE92A7905f083856844Fb5A9d8DAdD" },
+    { "nonce": 1, "name": "L2ToL1MessagePasser", "address": "0x4b25570B956360ED3B8295DbaDbb8aba9de62695" },
+    { "nonce": 2, "name": "L2Bridge", "address": "0xbcd1cCe640dC568CFdEC3c01C5E6e33A36000548" },
+    { "nonce": 3, "name": "L1GasPriceOracle", "address": "0x13508B361eEbaC4e5Fd66d332945FFb200b02B1d" }
+  ],
+  "externalContractsRequiredBeforeL1PhaseA": [
+    "owner Safe",
+    "guardian Safe",
+    "Cannon dispute-game factory",
+    "TeQoinDisputeCoordinator bound to the predicted Diamond"
+  ],
+  "releaseBlockers": [
+    "Sepolia deployer funding",
+    "final Safe addresses",
+    "Cannon factory and coordinator addresses",
+    "bootstrap-state export and final genesis",
+    "independent block-zero verification",
+    "signed genesis-active checkpoint",
+    "signed final deployment manifest"
+  ]
+}
