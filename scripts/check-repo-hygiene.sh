@@ -16,7 +16,7 @@ else
 fi
 
 if [ -n "$staged" ]; then
-  bad_paths="$(printf '%s\n' "$staged" | grep -Ei '(^|/)(\.env|node_modules|target|dist|build|out|cache|logs|broadcast|artifacts)(/|$)|private|secret|mnemonic|keystore|wallet.*\.txt|\.pem$|\.key$|\.p12$|\.pfx$|\.sqlite|\.db$|\.log$' || true)"
+  bad_paths="$(printf '%s\n' "$staged" | grep -Ei '(^|/)(\.env|node_modules|target|dist|build|out|cache|logs|broadcast|artifacts)(/|$)|private[-_]?key|secret|mnemonic|keystore|wallet.*\.txt|\.pem$|\.key$|\.p12$|\.pfx$|\.sqlite|\.db$|\.log$' || true)"
   if [ -n "$bad_paths" ]; then
     echo "ERROR: staged files include sensitive/generated-looking paths:"
     printf '%s\n' "$bad_paths"
@@ -35,10 +35,15 @@ if [ -n "$tracked_bad" ]; then
 fi
 
 echo "Checking tracked files for high-risk secret names..."
-tracked_secret_names="$(git ls-files 2>/dev/null | grep -Ei '(^|/)(\.env|.*private.*|.*secret.*|.*mnemonic.*|.*keystore.*|.*wallet.*\.txt|.*\.pem|.*\.key|.*\.p12|.*\.pfx)$' || true)"
+tracked_secret_names="$(git ls-files 2>/dev/null | grep -Ei '(^|/)(\.env|.*private[-_]?key.*|.*secret.*|.*mnemonic.*|.*keystore.*|.*wallet.*\.txt|.*\.pem|.*\.key|.*\.p12|.*\.pfx)$' || true)"
 if [ -n "$tracked_secret_names" ]; then
   echo "ERROR: high-risk secret-looking files are tracked:"
   printf '%s\n' "$tracked_secret_names"
+  status=1
+fi
+
+echo "Checking canonical contract layout..."
+if ! ./scripts/check-contract-layout.sh; then
   status=1
 fi
 

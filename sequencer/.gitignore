@@ -5,3 +5,10 @@ logs/
 .env
 .env.*
 *.log
+
+# Local operational snapshots and cold database exports
+ops/storage-snapshots/
+ops/cold-archives/
+
+# Generated staging release candidates are reviewed artifacts, not source.
+deployments/staging/candidates/

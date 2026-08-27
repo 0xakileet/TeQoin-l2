@@ -101,6 +101,7 @@ geth/
 # Generated DA / batch / recovery artifacts
 backups/
 batch-artifact-store/
+fraudproof-evidence/
 da_blob_control_snapshot_*/
 da_blob_confidence_run_*/
 reconstruct/
@@ -127,3 +128,15 @@ Thumbs.db
 **/.codex/
 .claude/
 **/.claude/
+
+# Editor/merge backup files
+*.orig
+
+# Generated native add-ons (build and publish as release artifacts)
+*.node
+
+# Independently versioned component checkouts. Their exact commits are pinned
+# by the staging component lock instead of being copied into this repository.
+/teqoin-geth/
+/sequencer/mainnet-contracts/
+/vendor/
