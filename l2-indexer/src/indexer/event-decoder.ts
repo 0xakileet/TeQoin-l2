@@ -16,7 +16,12 @@ const COMMON_EVENTS = {
   Deposited: 'Deposited(bytes32,address,address,address,uint256,uint256)',
   WithdrawalInitiated: 'WithdrawalInitiated(bytes32,address,address,address,uint256,uint256)',
   WithdrawalQueued: 'WithdrawalQueued(bytes32,address,address,uint256,uint256)',
+  WithdrawalQueuedV3: 'WithdrawalQueuedV3(bytes32,uint256,address,address,uint256,uint256)',
+  WithdrawalBatchQueued: 'WithdrawalBatchQueued(uint256,uint256,uint256)',
+  WithdrawalSkipped: 'WithdrawalSkipped(bytes32,string)',
   WithdrawalFinalized: 'WithdrawalFinalized(bytes32,address,uint256)',
+  WithdrawalFinalizedV3: 'WithdrawalFinalizedV3(bytes32,uint256,address,uint256)',
+  BatchInvalidated: 'BatchInvalidated(uint256,bytes32)',
 };
 
 export class EventDecoder {

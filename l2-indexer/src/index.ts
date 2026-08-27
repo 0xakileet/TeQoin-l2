@@ -41,13 +41,12 @@ class Application {
       await this.apiServer.start();
       logger.info('✓ API Server started');
 
-      // Start block indexer
-      await this.blockListener.start();
-      logger.info('✓ Block Listener started');
-
-      // Start bridge indexer
-      await this.bridgeListener.start();
-      logger.info('✓ Bridge Listener started');
+      // Start block and bridge indexers in parallel. They are independent, and
+      // bridge indexing should not wait behind a block backfill after restart.
+      await Promise.all([
+        this.blockListener.start().then(() => logger.info('✓ Block Listener started')),
+        this.bridgeListener.start().then(() => logger.info('✓ Bridge Listener started')),
+      ]);
 
       logger.info('='.repeat(60));
       logger.info('TeQoin L2 Indexer Running');

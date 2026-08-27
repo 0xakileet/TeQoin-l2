@@ -3,6 +3,29 @@ import config from '../config';
 import logger from '../utils/logger';
 import { Block, Transaction, Log } from '../types';
 
+interface BlockProcessingData {
+  block: Block | null;
+  transactions: Transaction[];
+  logs: Log[];
+}
+
+interface NormalizedReceiptLog {
+  transactionHash: string;
+  blockNumber: number;
+  index: number;
+  address: string;
+  topics: readonly string[];
+  data: string;
+}
+
+interface NormalizedReceipt {
+  hash: string;
+  gasUsed: bigint;
+  gasPrice: bigint | null;
+  status: number;
+  logs: NormalizedReceiptLog[];
+}
+
 export class RPCService {
   private provider: ethers.JsonRpcProvider;
   private wsProvider: ethers.WebSocketProvider | null = null;
@@ -42,6 +65,8 @@ export class RPCService {
         gasUsed: block.gasUsed,
         gasLimit: block.gasLimit,
         transactionCount: block.transactions.length,
+        extraData: block.extraData ?? null,
+        baseFeePerGas: block.baseFeePerGas ?? null,
       };
     } catch (error: any) {
       logger.error('Failed to fetch block', { numberOrHash, error: error.message });
@@ -81,6 +106,7 @@ export class RPCService {
           nonce: BigInt(tx.nonce),
           status: receipt.status === 1,
           timestamp: BigInt(block.timestamp),
+          blockExtraData: block.extraData ?? null,
         });
       }
 
@@ -88,6 +114,79 @@ export class RPCService {
     } catch (error: any) {
       logger.error('Failed to fetch transactions', { blockNumber, error: error.message });
       return [];
+    }
+  }
+
+  async getBlockProcessingData(blockNumber: bigint): Promise<BlockProcessingData> {
+    try {
+      const block = await this.provider.getBlock(Number(blockNumber), true);
+      if (!block || !block.prefetchedTransactions) {
+        return { block: null, transactions: [], logs: [] };
+      }
+
+      const blockData: Block = {
+        number: BigInt(block.number),
+        hash: block.hash!,
+        parentHash: block.parentHash,
+        timestamp: BigInt(block.timestamp),
+        miner: block.miner!,
+        gasUsed: block.gasUsed,
+        gasLimit: block.gasLimit,
+        transactionCount: block.transactions.length,
+        extraData: block.extraData ?? null,
+        baseFeePerGas: block.baseFeePerGas ?? null,
+      };
+
+      const receipts = await this.getBlockReceipts(blockNumber);
+      const receiptsByHash = new Map(receipts.map((receipt) => [receipt.hash.toLowerCase(), receipt]));
+      const transactions: Transaction[] = [];
+      const logs: Log[] = [];
+
+      for (const tx of block.prefetchedTransactions) {
+        const receipt = receiptsByHash.get(tx.hash.toLowerCase());
+        if (!receipt) continue;
+
+        transactions.push({
+          hash: tx.hash,
+          blockNumber: BigInt(block.number),
+          transactionIndex: tx.index,
+          fromAddress: tx.from.toLowerCase(),
+          toAddress: tx.to?.toLowerCase() || null,
+          value: tx.value.toString(),
+          gasPrice: tx.gasPrice || 0n,
+          gasUsed: receipt.gasUsed,
+          gasLimit: tx.gasLimit,
+          effectiveGasPrice: receipt.gasPrice ?? tx.gasPrice ?? 0n,
+          maxFeePerGas: tx.maxFeePerGas ?? null,
+          maxPriorityFeePerGas: tx.maxPriorityFeePerGas ?? null,
+          baseFeePerGas: block.baseFeePerGas ?? null,
+          txType: tx.type,
+          input: tx.data,
+          nonce: BigInt(tx.nonce),
+          status: receipt.status === 1,
+          timestamp: BigInt(block.timestamp),
+          blockExtraData: block.extraData ?? null,
+        });
+
+        for (const log of receipt.logs) {
+          logs.push({
+            transactionHash: log.transactionHash,
+            blockNumber: BigInt(log.blockNumber),
+            logIndex: log.index,
+            address: log.address.toLowerCase(),
+            topic0: log.topics[0] || null,
+            topic1: log.topics[1] || null,
+            topic2: log.topics[2] || null,
+            topic3: log.topics[3] || null,
+            data: log.data,
+          });
+        }
+      }
+
+      return { block: blockData, transactions, logs };
+    } catch (error: any) {
+      logger.error('Failed to fetch block processing data', { blockNumber, error: error.message });
+      return { block: null, transactions: [], logs: [] };
     }
   }
 
@@ -113,6 +212,57 @@ export class RPCService {
       logger.error('Failed to fetch logs', { blockNumber, error: error.message });
       return [];
     }
+  }
+
+  private async getBlockReceipts(blockNumber: bigint): Promise<NormalizedReceipt[]> {
+    try {
+      const rawReceipts = await this.provider.send('eth_getBlockReceipts', [ethers.toQuantity(blockNumber)]);
+      if (Array.isArray(rawReceipts) && rawReceipts.length > 0) {
+        return rawReceipts.map((receipt: any) => ({
+          hash: receipt.transactionHash,
+          gasUsed: BigInt(receipt.gasUsed),
+          gasPrice: receipt.effectiveGasPrice ? BigInt(receipt.effectiveGasPrice) : null,
+          status: Number(receipt.status),
+          logs: (receipt.logs || []).map((log: any) => ({
+            transactionHash: log.transactionHash,
+            blockNumber: Number(log.blockNumber),
+            index: Number(log.logIndex),
+            address: log.address,
+            topics: log.topics || [],
+            data: log.data,
+          })),
+        }));
+      }
+    } catch (error: any) {
+      logger.warn('eth_getBlockReceipts unavailable, falling back to per-tx receipts', {
+        blockNumber: blockNumber.toString(),
+        error: error.message,
+      });
+    }
+
+    const block = await this.provider.getBlock(Number(blockNumber), true);
+    if (!block || !block.prefetchedTransactions) return [];
+
+    const receipts = await Promise.all(
+      block.prefetchedTransactions.map((tx) => this.provider.getTransactionReceipt(tx.hash))
+    );
+
+    return receipts
+      .filter((receipt): receipt is ethers.TransactionReceipt => receipt !== null)
+      .map((receipt) => ({
+        hash: receipt.hash,
+        gasUsed: receipt.gasUsed,
+        gasPrice: receipt.gasPrice ?? null,
+        status: receipt.status ?? 0,
+        logs: receipt.logs.map((log) => ({
+          transactionHash: log.transactionHash,
+          blockNumber: log.blockNumber,
+          index: log.index,
+          address: log.address,
+          topics: log.topics,
+          data: log.data,
+        })),
+      }));
   }
 
   async getTransaction(hash: string): Promise<Transaction | null> {
@@ -144,6 +294,7 @@ export class RPCService {
         nonce: BigInt(tx.nonce),
         status: receipt.status === 1,
         timestamp: BigInt(block.timestamp),
+        blockExtraData: block.extraData ?? null,
       };
     } catch (error: any) {
       logger.error('Failed to fetch transaction', { hash, error: error.message });

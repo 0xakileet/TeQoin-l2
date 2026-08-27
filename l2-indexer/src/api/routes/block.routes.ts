@@ -67,7 +67,7 @@ router.get('/recent', async (req: Request, res: Response) => {
     }
 
     const blocks = await getLatestBlocks(limit);
-    await cacheService.set(cacheKey, blocks, 10);
+    await cacheService.set(cacheKey, blocks, 2);
 
     const response: APIResponse<Block[]> = {
       success: true,

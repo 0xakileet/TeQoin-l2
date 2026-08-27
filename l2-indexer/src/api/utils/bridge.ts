@@ -92,7 +92,10 @@ export function enrichBridgeLink(
   }
 
   const challengePeriodSeconds = config.bridge.challengePeriodSeconds;
-  const startTimestamp = Number(bridgeLink.l2Timestamp);
+  // The contract's 24h challenge window starts when the withdrawal is queued on L1,
+  // not when the user initiated it on L2. Before queueing, fall back to L2 time so
+  // the API can still expose an estimated window.
+  const startTimestamp = Number(bridgeLink.l1QueueTimestamp ?? bridgeLink.l2Timestamp);
   const endTimestamp = startTimestamp + challengePeriodSeconds;
   const nowSeconds = Math.floor(Date.now() / 1000);
   const remainingSeconds = Math.max(0, endTimestamp - nowSeconds);
@@ -153,7 +156,10 @@ export function enrichBridgeRecord(
   }
 
   const nowSeconds = Math.floor(Date.now() / 1000);
-  const startTimestamp = Number(record.l2Timestamp);
+  // The L1 bridge enforces the challenge window from the queue timestamp.
+  // Using the L2 initiation time made old backfilled withdrawals look finalizable
+  // immediately even though the L1 contract still rejected them.
+  const startTimestamp = Number(record.l1QueueTimestamp ?? record.l2Timestamp);
   const endTimestamp = startTimestamp + config.bridge.challengePeriodSeconds;
   const remainingSeconds = Math.max(0, endTimestamp - nowSeconds);
   const elapsedSeconds = Math.max(0, nowSeconds - startTimestamp);

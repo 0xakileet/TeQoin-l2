@@ -45,7 +45,7 @@ router.get('/latest', async (req: Request, res: Response) => {
     }
 
     const data = await enrichBridgeRecords(await getLatestBridgeActivity(limit));
-    await cacheService.set(cacheKey, data, 10);
+    await cacheService.set(cacheKey, data, 2);
 
     const response: APIResponse<BridgeRecordWithChallenge[]> = {
       success: true,
@@ -74,7 +74,7 @@ router.get('/l1-to-l2/latest', async (req: Request, res: Response) => {
     }
 
     const data = await enrichBridgeRecords(await getLatestBridgeByDirection('l1_to_l2', limit));
-    await cacheService.set(cacheKey, data, 10);
+    await cacheService.set(cacheKey, data, 2);
 
     const response: APIResponse<BridgeRecordWithChallenge[]> = {
       success: true,
@@ -103,7 +103,7 @@ router.get('/l2-to-l1/latest', async (req: Request, res: Response) => {
     }
 
     const data = await enrichBridgeRecords(await getLatestBridgeByDirection('l2_to_l1', limit));
-    await cacheService.set(cacheKey, data, 10);
+    await cacheService.set(cacheKey, data, 2);
 
     const response: APIResponse<BridgeRecordWithChallenge[]> = {
       success: true,

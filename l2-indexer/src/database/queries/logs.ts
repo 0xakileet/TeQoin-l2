@@ -24,6 +24,46 @@ export async function insertLog(log: Log): Promise<void> {
   ]);
 }
 
+export async function insertLogs(logs: Log[], chunkSize: number = 500): Promise<void> {
+  if (logs.length === 0) return;
+
+  for (let start = 0; start < logs.length; start += chunkSize) {
+    const chunk = logs.slice(start, start + chunkSize);
+    const values: any[] = [];
+    const rowsSql: string[] = [];
+
+    chunk.forEach((log, index) => {
+      const offset = index * 9;
+      rowsSql.push(
+        `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9})`
+      );
+
+      values.push(
+        log.transactionHash,
+        log.blockNumber.toString(),
+        log.logIndex,
+        log.address,
+        log.topic0,
+        log.topic1,
+        log.topic2,
+        log.topic3,
+        log.data,
+      );
+    });
+
+    const text = `
+      INSERT INTO logs (
+        transaction_hash, block_number, log_index, address,
+        topic0, topic1, topic2, topic3, data
+      )
+      VALUES ${rowsSql.join(', ')}
+      ON CONFLICT (transaction_hash, log_index) DO NOTHING
+    `;
+
+    await query(text, values);
+  }
+}
+
 export async function getLogsByTransaction(txHash: string): Promise<Log[]> {
   const text = `
     SELECT * FROM logs

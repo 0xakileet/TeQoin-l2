@@ -1,15 +1,13 @@
 import rpcService from '../services/rpc.service';
 import { insertBlock } from '../database/queries/blocks';
-import { insertTransaction } from '../database/queries/transactions';
-import { insertLog } from '../database/queries/logs';
-import { incrementTotalBlocks, incrementTotalTransactions } from '../database/queries/state';
+import { insertTransactions } from '../database/queries/transactions';
+import { insertLogs } from '../database/queries/logs';
 import logger from '../utils/logger';
 
 export class TransactionProcessor {
   async processBlock(blockNumber: bigint): Promise<void> {
     try {
-      // Fetch block data
-      const block = await rpcService.getBlock(blockNumber);
+      const { block, transactions, logs } = await rpcService.getBlockProcessingData(blockNumber);
       if (!block) {
         logger.warn('Block not found', { blockNumber: blockNumber.toString() });
         return;
@@ -18,25 +16,12 @@ export class TransactionProcessor {
       // Insert block
       await insertBlock(block);
       
-      // Fetch and process transactions
-      const transactions = await rpcService.getTransactionsInBlock(blockNumber);
+      // Bulk-insert transactions and logs to reduce per-block write overhead.
+      await insertTransactions(transactions);
+      await insertLogs(logs);
       
-      for (const tx of transactions) {
-        await insertTransaction(tx);
-      }
-      
-      // Fetch and process logs
-      const logs = await rpcService.getLogsInBlock(blockNumber);
-      
-      for (const log of logs) {
-        await insertLog(log);
-      }
-      
-      // Update statistics
-      await incrementTotalBlocks();
-      if (transactions.length > 0) {
-        await incrementTotalTransactions(transactions.length);
-      }
+      // Exact hot stats are updated inside insertBlock using the canonical block
+      // transaction_count delta, so reprocessing an existing block cannot inflate totals.
       
       logger.debug('Block processed', {
         blockNumber: blockNumber.toString(),

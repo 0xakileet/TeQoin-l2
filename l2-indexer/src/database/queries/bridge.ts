@@ -197,7 +197,7 @@ export async function upsertL1WithdrawalStatus(input: WithdrawalL1StatusInput): 
 
 export async function getLatestBridgeActivity(limit: number = 20): Promise<BridgeRecord[]> {
   const text = `
-    WITH combined AS (
+    WITH latest_deposits AS (
       SELECT
         bridge_id, direction, token_address, from_address, to_address, amount,
         l1_tx_hash, l1_block_number, l1_timestamp,
@@ -208,9 +208,12 @@ export async function getLatestBridgeActivity(limit: number = 20): Promise<Bridg
         NULL::bigint AS l1_finalization_block_number,
         NULL::bigint AS l1_finalization_timestamp,
         l2_tx_hash, l2_block_number, l2_timestamp, status, created_at, updated_at,
-        GREATEST(COALESCE(l1_timestamp, 0), COALESCE(l2_timestamp, 0)) AS sort_ts
+        COALESCE(l1_timestamp, l2_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint) AS sort_ts
       FROM bridge_deposits
-      UNION ALL
+      ORDER BY COALESCE(l1_timestamp, l2_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint) DESC, updated_at DESC
+      LIMIT $1
+    ),
+    latest_withdrawals AS (
       SELECT
         bridge_id, direction, token_address, from_address, to_address, amount,
         l1_tx_hash, l1_block_number, l1_timestamp,
@@ -221,8 +224,15 @@ export async function getLatestBridgeActivity(limit: number = 20): Promise<Bridg
         l1_finalization_block_number,
         l1_finalization_timestamp,
         l2_tx_hash, l2_block_number, l2_timestamp, status, created_at, updated_at,
-        GREATEST(COALESCE(l1_timestamp, 0), COALESCE(l2_timestamp, 0)) AS sort_ts
+        COALESCE(l2_timestamp, l1_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint) AS sort_ts
       FROM bridge_withdrawals
+      ORDER BY COALESCE(l2_timestamp, l1_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint) DESC, updated_at DESC
+      LIMIT $1
+    ),
+    combined AS (
+      SELECT * FROM latest_deposits
+      UNION ALL
+      SELECT * FROM latest_withdrawals
     )
     SELECT * FROM combined
     ORDER BY sort_ts DESC, updated_at DESC
@@ -250,8 +260,11 @@ export async function getLatestBridgeByDirection(
   limit: number = 20
 ): Promise<BridgeRecord[]> {
   const table = direction === 'l1_to_l2' ? 'bridge_deposits' : 'bridge_withdrawals';
+  const sortExpression = direction === 'l1_to_l2'
+    ? 'COALESCE(l1_timestamp, l2_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint)'
+    : 'COALESCE(l2_timestamp, l1_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint)';
   const text = `
-    SELECT *, GREATEST(COALESCE(l1_timestamp, 0), COALESCE(l2_timestamp, 0)) AS sort_ts
+    SELECT *, ${sortExpression} AS sort_ts
     FROM ${table}
     ORDER BY sort_ts DESC, updated_at DESC
     LIMIT $1
@@ -312,7 +325,7 @@ export async function getBridgeHistoryByAddress(
         NULL::bigint AS l1_finalization_block_number,
         NULL::bigint AS l1_finalization_timestamp,
         l2_tx_hash, l2_block_number, l2_timestamp, status, created_at, updated_at,
-        GREATEST(COALESCE(l1_timestamp, 0), COALESCE(l2_timestamp, 0)) AS sort_ts
+        COALESCE(l1_timestamp, l2_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint) AS sort_ts
       FROM bridge_deposits
       WHERE from_address = $1 OR to_address = $1
       UNION ALL
@@ -326,7 +339,7 @@ export async function getBridgeHistoryByAddress(
         l1_finalization_block_number,
         l1_finalization_timestamp,
         l2_tx_hash, l2_block_number, l2_timestamp, status, created_at, updated_at,
-        GREATEST(COALESCE(l1_timestamp, 0), COALESCE(l2_timestamp, 0)) AS sort_ts
+        COALESCE(l2_timestamp, l1_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint) AS sort_ts
       FROM bridge_withdrawals
       WHERE from_address = $1 OR to_address = $1
     )

@@ -9,16 +9,26 @@ class CacheService {
   constructor() {
     if (config.redis) {
       try {
-        this.client = new Redis(config.redis.url);
+        this.client = new Redis(config.redis.url, {
+          enableOfflineQueue: false,
+          connectTimeout: 5000,
+          commandTimeout: 2000,
+          maxRetriesPerRequest: 0,
+          lazyConnect: false,
+        });
         this.enabled = true;
-        
+
         this.client.on('connect', () => {
           logger.info('Redis connected');
         });
-        
+
         this.client.on('error', (err) => {
           logger.error('Redis error', { error: err.message });
           this.enabled = false;
+        });
+
+        this.client.on('ready', () => {
+          this.enabled = true;
         });
       } catch (error: any) {
         logger.warn('Redis not available, caching disabled', { error: error.message });
@@ -44,12 +54,13 @@ class CacheService {
   
   async set(key: string, value: any, ttl: number = 60): Promise<void> {
     if (!this.enabled || !this.client) return;
-    
-    try {
-      await this.client.setex(key, ttl, JSON.stringify(value));
-    } catch (error: any) {
-      logger.error('Cache set error', { key, error: error.message });
-    }
+    // Fire-and-forget: cache writes are best-effort and must not block the response path.
+    // With enableOfflineQueue:false + commandTimeout, failures surface immediately via catch.
+    this.client.setex(key, ttl, JSON.stringify(value, (_key, item) =>
+      typeof item === 'bigint' ? item.toString() : item
+    )).catch((error: Error) => {
+      logger.warn('Cache set error', { key, error: error.message });
+    });
   }
   
   async del(key: string): Promise<void> {

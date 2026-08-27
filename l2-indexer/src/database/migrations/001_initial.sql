@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS blocks (
   miner VARCHAR(42) NOT NULL,
   gas_used NUMERIC(78, 0) NOT NULL,
   gas_limit NUMERIC(78, 0) NOT NULL,
-  transaction_count INTEGER NOT NULL DEFAULT 0
+  transaction_count INTEGER NOT NULL DEFAULT 0,
+  extra_data TEXT,
+  base_fee_per_gas NUMERIC(78, 0)
 );
 
 CREATE TABLE IF NOT EXISTS transactions (
@@ -35,7 +37,8 @@ CREATE TABLE IF NOT EXISTS transactions (
   input TEXT NOT NULL,
   nonce NUMERIC(78, 0) NOT NULL,
   status BOOLEAN NOT NULL,
-  timestamp BIGINT NOT NULL
+  timestamp BIGINT NOT NULL,
+  block_extra_data TEXT
 );
 
 CREATE TABLE IF NOT EXISTS logs (
@@ -94,10 +97,17 @@ CREATE INDEX IF NOT EXISTS idx_txs_block_number ON transactions(block_number);
 CREATE INDEX IF NOT EXISTS idx_txs_from_address ON transactions(from_address);
 CREATE INDEX IF NOT EXISTS idx_txs_to_address ON transactions(to_address);
 CREATE INDEX IF NOT EXISTS idx_txs_timestamp ON transactions(timestamp);
+CREATE INDEX IF NOT EXISTS idx_txs_latest ON transactions(block_number DESC, transaction_index DESC);
+CREATE INDEX IF NOT EXISTS idx_txs_from_latest ON transactions(from_address, block_number DESC, transaction_index DESC);
+CREATE INDEX IF NOT EXISTS idx_txs_to_latest ON transactions(to_address, block_number DESC, transaction_index DESC);
+CREATE INDEX IF NOT EXISTS idx_txs_timestamp_latest ON transactions(timestamp DESC, block_number DESC, transaction_index DESC);
 
 CREATE INDEX IF NOT EXISTS idx_logs_block_number ON logs(block_number);
 CREATE INDEX IF NOT EXISTS idx_logs_address ON logs(address);
 CREATE INDEX IF NOT EXISTS idx_logs_topic0 ON logs(topic0);
+CREATE INDEX IF NOT EXISTS idx_logs_transfer_topic1 ON logs(topic0, topic1, block_number DESC, log_index DESC);
+CREATE INDEX IF NOT EXISTS idx_logs_transfer_topic2 ON logs(topic0, topic2, block_number DESC, log_index DESC);
+CREATE INDEX IF NOT EXISTS idx_logs_tx_address ON logs(transaction_hash, address);
 
 CREATE INDEX IF NOT EXISTS idx_bridge_deposits_from ON bridge_deposits(from_address);
 CREATE INDEX IF NOT EXISTS idx_bridge_deposits_to ON bridge_deposits(to_address);
@@ -105,6 +115,9 @@ CREATE INDEX IF NOT EXISTS idx_bridge_deposits_status ON bridge_deposits(status)
 CREATE INDEX IF NOT EXISTS idx_bridge_deposits_l1_block ON bridge_deposits(l1_block_number);
 CREATE INDEX IF NOT EXISTS idx_bridge_deposits_l2_block ON bridge_deposits(l2_block_number);
 CREATE INDEX IF NOT EXISTS idx_bridge_deposits_updated ON bridge_deposits(updated_at);
+CREATE INDEX IF NOT EXISTS idx_bridge_deposits_l1_tx ON bridge_deposits(l1_tx_hash);
+CREATE INDEX IF NOT EXISTS idx_bridge_deposits_l2_tx ON bridge_deposits(l2_tx_hash);
+CREATE INDEX IF NOT EXISTS idx_bridge_deposits_sort ON bridge_deposits((COALESCE(l1_timestamp, l2_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint)) DESC, updated_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_from ON bridge_withdrawals(from_address);
 CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_to ON bridge_withdrawals(to_address);
@@ -112,6 +125,11 @@ CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_status ON bridge_withdrawals(s
 CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_l1_block ON bridge_withdrawals(l1_block_number);
 CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_l2_block ON bridge_withdrawals(l2_block_number);
 CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_updated ON bridge_withdrawals(updated_at);
+CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_l1_tx ON bridge_withdrawals(l1_tx_hash);
+CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_l2_tx ON bridge_withdrawals(l2_tx_hash);
+CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_l1_queue_tx ON bridge_withdrawals(l1_queue_tx_hash);
+CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_l1_finalization_tx ON bridge_withdrawals(l1_finalization_tx_hash);
+CREATE INDEX IF NOT EXISTS idx_bridge_withdrawals_sort ON bridge_withdrawals((COALESCE(l2_timestamp, l1_timestamp, EXTRACT(EPOCH FROM updated_at)::bigint)) DESC, updated_at DESC);
 
 ALTER TABLE bridge_withdrawals ADD COLUMN IF NOT EXISTS l1_queue_tx_hash VARCHAR(66);
 ALTER TABLE bridge_withdrawals ADD COLUMN IF NOT EXISTS l1_queue_block_number BIGINT;
@@ -127,3 +145,8 @@ ALTER TABLE transactions ADD COLUMN IF NOT EXISTS max_fee_per_gas NUMERIC(78, 0)
 ALTER TABLE transactions ADD COLUMN IF NOT EXISTS max_priority_fee_per_gas NUMERIC(78, 0);
 ALTER TABLE transactions ADD COLUMN IF NOT EXISTS base_fee_per_gas NUMERIC(78, 0);
 ALTER TABLE transactions ADD COLUMN IF NOT EXISTS tx_type SMALLINT NOT NULL DEFAULT 0;
+
+
+ALTER TABLE blocks ADD COLUMN IF NOT EXISTS extra_data TEXT;
+ALTER TABLE blocks ADD COLUMN IF NOT EXISTS base_fee_per_gas NUMERIC(78, 0);
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS block_extra_data TEXT;

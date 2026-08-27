@@ -15,7 +15,12 @@ const L2_STATE_KEY = 'l2_bridge_last_block';
 const L1_BRIDGE_ABI = [
   'event Deposited(bytes32 indexed depositId,address indexed token,address indexed from,address to,uint256 amount,uint256 nonce)',
   'event WithdrawalQueued(bytes32 indexed withdrawalId,address indexed token,address indexed to,uint256 amount,uint256 timestamp)',
+  'event WithdrawalQueuedV3(bytes32 indexed withdrawalId,uint256 indexed batchNumber,address indexed token,address to,uint256 amount,uint256 challengeExpiry)',
+  'event WithdrawalBatchQueued(uint256 indexed batchNumber,uint256 attempted,uint256 queued)',
+  'event WithdrawalSkipped(bytes32 indexed withdrawalId,string reason)',
   'event WithdrawalFinalized(bytes32 indexed withdrawalId,address indexed to,uint256 amount)',
+  'event WithdrawalFinalizedV3(bytes32 indexed withdrawalId,uint256 indexed batchNumber,address indexed to,uint256 amount)',
+  'event BatchInvalidated(uint256 indexed batchNumber,bytes32 indexed reason)',
 ];
 
 const L2_BRIDGE_ABI = [

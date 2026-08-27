@@ -7,6 +7,8 @@ export interface Block {
   gasUsed: bigint;
   gasLimit: bigint;
   transactionCount: number;
+  extraData: string | null;
+  baseFeePerGas: bigint | null;
 }
 
 export interface Transaction {
@@ -28,6 +30,7 @@ export interface Transaction {
   nonce: bigint;
   status: boolean;
   timestamp: bigint;
+  blockExtraData?: string | null;
 }
 
 export type TransactionClassification = 'contract_creation' | 'contract_call' | 'eoa_transfer';
@@ -76,6 +79,13 @@ export interface EnrichedTransaction extends Transaction {
   tokenSymbol?: string | null;
   tokenName?: string | null;
   tokenDecimals?: number | null;
+  tokenTransferAmount?: string | null;
+  amount?: string;
+  amountSource?: 'native_value' | 'erc20_transfer' | 'bridge' | 'faucet';
+  assetAddress?: string | null;
+  assetSymbol?: string | null;
+  assetName?: string | null;
+  assetDecimals?: number | null;
   txCategory: TransactionCategory;
   hasErc20Transfer: boolean;
   hasInternalTransfers: boolean;
@@ -85,10 +95,25 @@ export interface EnrichedTransaction extends Transaction {
 
 
 export interface AddressTransaction extends Transaction {
+  fee: string;
+  gasPriceBid: string;
+  gasPricePaid: string;
+  gasFeeBase: string | null;
+  gasFeeMax: string | null;
+  gasFeeMaxPriority: string | null;
+  classification: TransactionClassification;
+  isContractCall: boolean;
   tokenAddress?: string | null;
   tokenSymbol?: string | null;
   tokenName?: string | null;
   tokenDecimals?: number | null;
+  tokenTransferAmount?: string | null;
+  amount?: string;
+  amountSource?: 'native_value' | 'erc20_transfer' | 'bridge' | 'faucet';
+  assetAddress?: string | null;
+  assetSymbol?: string | null;
+  assetName?: string | null;
+  assetDecimals?: number | null;
   txCategory: TransactionCategory;
   hasErc20Transfer: boolean;
   hasInternalTransfers: boolean;
@@ -208,6 +233,9 @@ export interface APIResponse<T> {
     limit?: number;
     offset?: number;
     total?: number;
+    sort?: string;
+    order?: string;
+    orderBy?: string;
   };
 }
 

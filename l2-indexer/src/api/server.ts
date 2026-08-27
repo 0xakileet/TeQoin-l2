@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import routes from './routes';
 import config from '../config';
 import logger from '../utils/logger';
+import { getIndexerStatus } from '../database/queries/state';
 
 export class APIServer {
   private app: Express;
@@ -14,6 +15,14 @@ export class APIServer {
   
   constructor() {
     this.app = express();
+    if (process.env.TRUST_PROXY) {
+      const trustProxy = process.env.TRUST_PROXY === 'true'
+        ? true
+        : Number.isNaN(Number(process.env.TRUST_PROXY))
+          ? process.env.TRUST_PROXY
+          : Number(process.env.TRUST_PROXY);
+      this.app.set('trust proxy', trustProxy);
+    }
     // Ensure bigint fields from indexed data are JSON-safe in API responses.
     this.app.set('json replacer', (_key: string, value: unknown) =>
       typeof value === 'bigint' ? value.toString() : value
@@ -25,7 +34,13 @@ export class APIServer {
   
   private setupMiddleware(): void {
     // Security
-    this.app.use(helmet());
+    this.app.use(helmet({
+      // This API is intentionally consumed cross-origin by the block explorer
+      // and backend services. Keep security headers, but avoid browser-side
+      // same-origin resource policy blocking/reset-looking failures.
+      crossOriginResourcePolicy: false,
+      crossOriginOpenerPolicy: false,
+    }));
     
     // CORS
     this.app.use(corsMiddleware);
@@ -34,8 +49,8 @@ export class APIServer {
     this.app.use(compression());
     
     // Body parsing
-    this.app.use(express.json());
-    this.app.use(express.urlencoded({ extended: true }));
+    this.app.use(express.json({ limit: '256kb' }));
+    this.app.use(express.urlencoded({ extended: true, limit: '256kb' }));
     
     // Rate limiting
     this.app.use('/api/', apiLimiter);
@@ -52,12 +67,22 @@ export class APIServer {
   }
   
   private setupRoutes(): void {
-    // Health check (no rate limit)
-    this.app.get('/health', (req, res) => {
-      res.json({
-        status: 'ok',
-        timestamp: new Date().toISOString(),
-      });
+    // Health/status checks (no rate limit)
+    this.app.get(['/health', '/status'], async (req, res) => {
+      try {
+        const indexerStatus = await getIndexerStatus();
+        res.json({
+          status: indexerStatus === 'running' ? 'healthy' : 'unhealthy',
+          indexer: indexerStatus,
+          timestamp: new Date().toISOString(),
+        });
+      } catch (error: any) {
+        res.status(500).json({
+          status: 'unhealthy',
+          error: error.message,
+          timestamp: new Date().toISOString(),
+        });
+      }
     });
     
     // API v1 routes
@@ -78,6 +103,8 @@ export class APIServer {
           latestBlocks: '/api/v1/block/recent',
           bridgeLatest: '/api/v1/bridge/latest',
           bridgeById: '/api/v1/bridge/:bridgeId',
+          eventReplay: '/api/v1/events/replay',
+          faucetClaims: '/api/v1/faucet/claims/latest',
           addressBridgeHistory: '/api/v1/address/:address/bridge-history',
           block: '/api/v1/block/:numberOrHash',
         },

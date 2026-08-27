@@ -8,6 +8,8 @@ export class BlockListener {
   private isRunning: boolean = false;
   private processor: TransactionProcessor;
   private pollInterval: NodeJS.Timeout | null = null;
+  private syncPromise: Promise<void> | null = null;
+  private pendingSyncTarget: bigint | null = null;
   
   constructor() {
     this.processor = new TransactionProcessor();
@@ -41,7 +43,7 @@ export class BlockListener {
       
       // Sync historical blocks first
       if (lastIndexed < currentBlock) {
-        await this.syncHistoricalBlocks(lastIndexed + 1n, currentBlock);
+        await this.requestSync(lastIndexed + 1n, currentBlock, 'startup');
       }
       
       // Listen for new blocks
@@ -99,6 +101,61 @@ export class BlockListener {
     
     logger.info('Historical sync complete');
   }
+
+  private async requestSync(fromBlock: bigint, toBlock: bigint, source: 'startup' | 'websocket' | 'polling'): Promise<void> {
+    if (!this.isRunning || toBlock < fromBlock) {
+      return;
+    }
+
+    if (this.syncPromise) {
+      if (this.pendingSyncTarget === null || toBlock > this.pendingSyncTarget) {
+        this.pendingSyncTarget = toBlock;
+      }
+
+      logger.debug('Sync already in progress, queued latest target', {
+        source,
+        from: fromBlock.toString(),
+        to: toBlock.toString(),
+        queuedTarget: this.pendingSyncTarget.toString(),
+      });
+      return;
+    }
+
+    this.syncPromise = (async () => {
+      let nextFrom = fromBlock;
+      let nextTo = toBlock;
+
+      while (this.isRunning) {
+        await this.syncHistoricalBlocks(nextFrom, nextTo);
+
+        const queuedTarget = this.pendingSyncTarget;
+        this.pendingSyncTarget = null;
+
+        if (queuedTarget === null) {
+          break;
+        }
+
+        const lastIndexed = await getLastIndexedBlock();
+        if (queuedTarget <= lastIndexed) {
+          continue;
+        }
+
+        nextFrom = lastIndexed + 1n;
+        nextTo = queuedTarget;
+
+        logger.info('Continuing queued sync range', {
+          from: nextFrom.toString(),
+          to: nextTo.toString(),
+        });
+      }
+    })();
+
+    try {
+      await this.syncPromise;
+    } finally {
+      this.syncPromise = null;
+    }
+  }
   
   private async processBatch(fromBlock: bigint, toBlock: bigint): Promise<void> {
     for (let blockNum = fromBlock; blockNum <= toBlock; blockNum++) {
@@ -123,6 +180,18 @@ export class BlockListener {
       
       try {
         const lastIndexed = await getLastIndexedBlock();
+
+        if (this.syncPromise) {
+          if (this.pendingSyncTarget === null || blockNumber > this.pendingSyncTarget) {
+            this.pendingSyncTarget = blockNumber;
+          }
+
+          logger.debug('Queued websocket block while sync is active', {
+            blockNumber: blockNumber.toString(),
+            queuedTarget: this.pendingSyncTarget.toString(),
+          });
+          return;
+        }
         
         // Process this block if it's next in sequence
         if (blockNumber === lastIndexed + 1n) {
@@ -138,7 +207,7 @@ export class BlockListener {
             lastIndexed: lastIndexed.toString(),
             newBlock: blockNumber.toString(),
           });
-          await this.syncHistoricalBlocks(lastIndexed + 1n, blockNumber);
+          await this.requestSync(lastIndexed + 1n, blockNumber, 'websocket');
         }
       } catch (error: any) {
         logger.error('Error processing new block', {
@@ -165,7 +234,7 @@ export class BlockListener {
           });
           
           // Process missing blocks
-          await this.syncHistoricalBlocks(lastIndexed + 1n, currentBlock);
+          await this.requestSync(lastIndexed + 1n, currentBlock, 'polling');
         }
       } catch (error: any) {
         logger.error('Polling error', { error: error.message });

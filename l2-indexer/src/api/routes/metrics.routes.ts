@@ -3,6 +3,7 @@ import { getGasMetrics, getTPS } from '../../database/queries/transactions';
 import { APIResponse, GasMetrics, TPSMetric } from '../../types';
 import cacheService from '../../services/cache.service';
 import logger from '../../utils/logger';
+import { heavyReadLimiter } from '../middleware/rate-limit';
 
 const router = Router();
 
@@ -15,7 +16,7 @@ function parseWindow(value: string | undefined, fallback: number, max: number): 
 /**
  * GET /api/v1/metrics/tps?window=60
  */
-router.get('/tps', async (req: Request, res: Response) => {
+router.get('/tps', heavyReadLimiter, async (req: Request, res: Response) => {
   try {
     const windowSeconds = parseWindow(req.query.window as string | undefined, 60, 86400);
     const cacheKey = `metrics:tps:${windowSeconds}`;
@@ -30,7 +31,7 @@ router.get('/tps', async (req: Request, res: Response) => {
     }
 
     const metric = await getTPS(windowSeconds);
-    await cacheService.set(cacheKey, metric, 10);
+    await cacheService.set(cacheKey, metric, 5);
 
     const response: APIResponse<TPSMetric> = {
       success: true,
@@ -51,7 +52,7 @@ router.get('/tps', async (req: Request, res: Response) => {
 /**
  * GET /api/v1/metrics/gas?window=300
  */
-router.get('/gas', async (req: Request, res: Response) => {
+router.get('/gas', heavyReadLimiter, async (req: Request, res: Response) => {
   try {
     const windowSeconds = parseWindow(req.query.window as string | undefined, 300, 86400);
     const cacheKey = `metrics:gas:${windowSeconds}`;
@@ -66,7 +67,7 @@ router.get('/gas', async (req: Request, res: Response) => {
     }
 
     const metric = await getGasMetrics(windowSeconds);
-    await cacheService.set(cacheKey, metric, 10);
+    await cacheService.set(cacheKey, metric, 5);
 
     const response: APIResponse<GasMetrics> = {
       success: true,
@@ -87,7 +88,7 @@ router.get('/gas', async (req: Request, res: Response) => {
 /**
  * GET /api/v1/metrics/dashboard?window=300
  */
-router.get('/dashboard', async (req: Request, res: Response) => {
+router.get('/dashboard', heavyReadLimiter, async (req: Request, res: Response) => {
   try {
     const windowSeconds = parseWindow(req.query.window as string | undefined, 300, 86400);
     const cacheKey = `metrics:dashboard:${windowSeconds}`;
@@ -104,7 +105,7 @@ router.get('/dashboard', async (req: Request, res: Response) => {
     const [tps, gas] = await Promise.all([getTPS(windowSeconds), getGasMetrics(windowSeconds)]);
     const payload = { tps, gas };
 
-    await cacheService.set(cacheKey, payload, 10);
+    await cacheService.set(cacheKey, payload, 5);
 
     const response: APIResponse<{ tps: TPSMetric; gas: GasMetrics }> = {
       success: true,
