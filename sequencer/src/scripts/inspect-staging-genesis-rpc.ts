@@ -90,7 +90,7 @@ async function main(): Promise<void> {
         baseFeePerGas: BigInt(block.baseFeePerGas).toString(),
       },
       l2MessagePasserStorageRoot: accounts[messagePasser].storageRoot,
-      accounts: Object.fromEntries(Object.entries(accounts).sort(([a], [b]) => a.localeCompare(b))),
+      accounts: Object.fromEntries(Object.entries(accounts).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
     };
     writePublicJsonAtomic(outputPath, output);
     console.log(JSON.stringify({ ok: true, output: outputPath, ...output }, null, 2));

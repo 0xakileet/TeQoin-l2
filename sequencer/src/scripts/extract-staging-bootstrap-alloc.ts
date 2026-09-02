@@ -186,10 +186,10 @@ function normalizeAccounts(input: Record<string, AnvilAccount>): Record<string, 
       balance: ethers.toQuantity(BigInt(raw.balance)),
       nonce: ethers.toQuantity(BigInt(raw.nonce)),
       code: normalizeHex(raw.code),
-      storage: Object.fromEntries(Object.entries(storage).sort(([a], [b]) => a.localeCompare(b))),
+      storage: Object.fromEntries(Object.entries(storage).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
     };
   }
-  return Object.fromEntries(Object.entries(output).sort(([a], [b]) => a.localeCompare(b)));
+  return Object.fromEntries(Object.entries(output).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
 function assertEoa(
